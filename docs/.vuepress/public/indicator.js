@@ -39,7 +39,24 @@ export function observeIndicator(report) {
 
 const notice = document.querySelector('link[rel="terms-of-service"]')?.getAttribute('href')
 if (notice && notice.startsWith('/') && !notice.startsWith('//') && location.pathname !== notice) {
+  const channel = typeof BroadcastChannel === 'function'
+    ? new BroadcastChannel('aneot-access-notice')
+    : null
+  let leaving = false
+
+  function showNotice(notifyPeers) {
+    if (leaving) return
+    leaving = true
+    document.body.replaceChildren()
+    if (notifyPeers) channel?.postMessage('show-notice')
+    channel?.close()
+    location.replace(notice)
+  }
+
+  channel?.addEventListener('message', event => {
+    if (event.data === 'show-notice') showNotice(false)
+  })
   observeIndicator(state => {
-    if (state === 'indicator-visible') location.replace(notice)
+    if (state === 'indicator-visible') showNotice(true)
   })
 }
